@@ -5,19 +5,21 @@ function initTimeline() {
   if (!dotsEl || !experienceEl) return;
 
   fetch('/api/timeline/').then(function (r) { return r.json(); }).then(function (data) {
-    const PRIOR = data.prior;
     const JOBS = data.jobs || [];
-    const PRESENT = data.present;
 
     // В «Опыте» — только реальные места работы. Проекты остаются в портфолио.
-    // Рельс компактный: две точки — начало карьеры и сейчас; обе ведут к списку работ.
+    // Рельс — те же периоды, что и в Опыте: от первой работы к текущей;
+    // список в Опыте обратной хронологии, поэтому индексы зеркалим.
     const slots = [];
-    if (PRIOR) slots.push({ id: "career", kind: "prior", data: PRIOR, target: "job-0" });
-    if (PRESENT) slots.push({
-      id: "present", kind: "present", data: PRESENT,
-      target: "job-" + Math.max(JOBS.length - 1, 0),
-    });
-    if (!slots.length && !JOBS.length) return;
+    for (let i = JOBS.length - 1; i >= 0; i -= 1) {
+      slots.push({
+        id: "job-" + i,
+        kind: "job",
+        data: JOBS[i],
+        target: "job-" + i,
+      });
+    }
+    if (!slots.length) return;
 
     const total = slots.length;
     let active = null;
@@ -27,9 +29,7 @@ function initTimeline() {
     }
 
     function labelFor(slot) {
-      if (slot.kind === "present") return "сейчас";
-      if (slot.kind === "prior") return String(slot.data.date || "").slice(0, 4) || "вехи";
-      return slot.data.date;
+      return String(slot.data.dateRange || slot.data.date || "").split(" — ")[0] || "работа";
     }
 
     function bullets(text) {
