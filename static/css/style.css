@@ -454,6 +454,29 @@ h1 {
     to { transform: rotate(360deg); }
 }
 
+.portfolio-loading {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.9rem;
+    min-height: 8rem;
+    padding: 2rem 1rem;
+    font-family: 'Fira Code', monospace;
+}
+
+.portfolio-loading-text {
+    font-size: clamp(1.15rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+}
+
+.portfolio-loading-ms {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
 .gh-card {
     display: flex;
     align-items: center;
@@ -1534,15 +1557,6 @@ body:has(#portfolio.show) #experience {
 
 .sec-count {
     color: var(--text-secondary);
-}
-
-.exp-group-title {
-    margin: 1.5rem 0 0.75rem;
-    font-family: 'Fira Code', monospace;
-    font-size: 0.8rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
 }
 
 .exp-list {

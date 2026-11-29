@@ -144,10 +144,12 @@ class DesignSystemTest(TestCase):
         self.assertNotIn('tlEsc', js)
         self.assertIn('exp-list', js)
         self.assertIn('data.jobs', js)
-        self.assertIn('exp-group-title', js)
         self.assertIn('exp-bullets', js)
-        self.assertIn('.exp-group-title', self.css)
         self.assertIn('.exp-bullets', self.css)
+        self.assertIn('id: "career"', js)
+        self.assertNotIn('Проекты и вехи', js)
+        self.assertNotIn('exp-item--project', js)
+        self.assertNotIn('data.timeline', js)
         self.assertIn('prefersReducedMotion()', js)
         for raw in ('+ d.title +', '+ d.desc +', '+ d.repo +', '+ d.role +'):
             self.assertNotIn(raw, js)
@@ -238,6 +240,17 @@ class DesignSystemTest(TestCase):
         self.assertIn('data-tag', js)
         self.assertIn('applyFilters', js)
         self.assertIn("${esc(t.name)}", js)
+
+    def test_portfolio_loading_progress(self):
+        js = self.PORTFOLIO_JS_PATH.read_text(encoding='utf-8')
+        for fragment in (
+            'Формируем список', 'portfolio-loading-ms', 'performance.now()',
+            'setInterval', 'clearInterval', 'stopLoading()',
+        ):
+            self.assertIn(fragment, js)
+        self.assertNotIn('<div class="loader"></div>', js)
+        self.assertIn('.portfolio-loading-text', self.css)
+        self.assertIn('.portfolio-loading-ms', self.css)
 
     def test_enhanced_card_format_and_escapes(self):
         js = self.PORTFOLIO_JS_PATH.read_text(encoding='utf-8')

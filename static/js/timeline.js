@@ -8,16 +8,15 @@ function initTimeline() {
     const PRIOR = data.prior;
     const JOBS = data.jobs || [];
     const PRESENT = data.present;
-    const TIMELINE = data.timeline || [];
 
-    // Рельс компактный: prior (проф. деятельность) → проекты → present.
-    // Все места работы живут только в секции «Опыт».
+    // В «Опыте» — только реальные места работы. Проекты остаются в портфолио.
+    // Рельс компактный: две точки — начало карьеры и сейчас; обе ведут к списку работ.
     const slots = [];
-    if (PRIOR) slots.push({ id: "career", kind: "prior", data: PRIOR });
-    TIMELINE.forEach(function (item, i) {
-      slots.push({ id: "project-" + i, kind: "project", data: item });
+    if (PRIOR) slots.push({ id: "career", kind: "prior", data: PRIOR, target: "job-0" });
+    if (PRESENT) slots.push({
+      id: "present", kind: "present", data: PRESENT,
+      target: "job-" + Math.max(JOBS.length - 1, 0),
     });
-    if (PRESENT) slots.push({ id: "present", kind: "present", data: PRESENT });
     if (!slots.length && !JOBS.length) return;
 
     const total = slots.length;
@@ -46,45 +45,35 @@ function initTimeline() {
     }
 
     // Строка секции «Опыт»: дата (моно) + заголовок + роль/описание/ссылка
-    function itemHtml(slot) {
-      const d = slot.data;
-      const date = slot.kind === "job" ? (d.dateRange || d.date || "")
-        : slot.kind === "present" ? "сейчас"
-        : (d.date || "");
-      const role = slot.kind === "job" && d.role
-        ? '<div class="exp-role">' + esc(d.role) + '</div>'
+    function jobHtml(job, i) {
+      const date = job.dateRange || job.date || "";
+      const role = job.role
+        ? '<div class="exp-role">' + esc(job.role) + '</div>'
         : "";
-      const descText = slot.kind === "job" && !d.desc ? "Описание пока не добавлено" : (d.desc || "");
-      const desc = bullets(descText);
+      const descText = job.desc ? job.desc : "Описание пока не добавлено";
       let link = "";
-      if (slot.kind === "job" && d.url) {
-        const host = String(d.url).replace(/^https?:\/\//, "").replace(/\/$/, "");
-        link = '<a class="exp-link" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + esc(host) + '</a>';
-      } else if (slot.kind === "project" && d.repo) {
-        link = '<a class="exp-link" href="https://github.com/' + esc(d.repo) + '" target="_blank" rel="noopener noreferrer">GitHub</a>';
+      if (job.url) {
+        const host = String(job.url).replace(/^https?:\/\//, "").replace(/\/$/, "");
+        link = '<a class="exp-link" href="' + esc(job.url) + '" target="_blank" rel="noopener noreferrer">' + esc(host) + '</a>';
       }
-      return '<div class="exp-item exp-item--' + slot.kind + '" id="exp-' + esc(slot.id) + '">' +
+      return '<div class="exp-item exp-item--job" id="exp-job-' + i + '">' +
         '<div class="exp-date">' + esc(date) + '</div>' +
-        '<h3 class="exp-title">' + esc(d.title) + '</h3>' +
-        role + desc + link +
+        '<h3 class="exp-title">' + esc(job.title) + '</h3>' +
+        role + bullets(descText) + link +
         '</div>';
     }
 
-    const jobsHtml = JOBS.map(function (job, i) {
-      return itemHtml({ id: "job-" + i, kind: "job", data: job });
-    }).join('');
-    const slotsHtml = slots.map(itemHtml).join('');
+    const jobsHtml = JOBS.map(jobHtml).join('');
 
     experienceEl.innerHTML =
       '<div class="sec-label">' +
       '<span class="sec-brace">{ </span><span class="sec-name">опыт</span>' +
-      '<span class="sec-count">: ' + (JOBS.length + slots.length) + '</span><span class="sec-brace"> }</span>' +
+      '<span class="sec-count">: ' + JOBS.length + '</span><span class="sec-brace"> }</span>' +
       '</div>' +
-      (jobsHtml ? '<div class="exp-group-title">Работа</div><div class="exp-list">' + jobsHtml + '</div>' : '') +
-      (slotsHtml ? '<div class="exp-group-title">Проекты и вехи</div><div class="exp-list">' + slotsHtml + '</div>' : '');
+      (jobsHtml ? '<div class="exp-list">' + jobsHtml + '</div>' : '');
 
     slots.forEach(function (slot) {
-      slot.itemEl = document.getElementById("exp-" + slot.id);
+      slot.itemEl = document.getElementById("exp-" + slot.target);
     });
 
     function scrollToItem(slot) {

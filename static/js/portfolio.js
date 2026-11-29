@@ -36,8 +36,33 @@ const portfolioSection = document.getElementById('portfolio');
 
 let portfolioMeta = new Map();
 
+let loadingTimer = null;
+let loadingStart = 0;
+
+function stopLoading() {
+  if (loadingTimer !== null) {
+    window.clearInterval(loadingTimer);
+    loadingTimer = null;
+  }
+}
+
+function startLoading() {
+  stopLoading();
+  loadingStart = performance.now();
+  portfolioSection.innerHTML =
+    '<div class="portfolio-loading" role="status">' +
+    '<span class="portfolio-loading-text">Формируем список</span>' +
+    '<span class="portfolio-loading-ms">0 мс</span>' +
+    '</div>';
+  const msEl = portfolioSection.querySelector('.portfolio-loading-ms');
+  loadingTimer = window.setInterval(function () {
+    if (msEl) msEl.textContent = Math.round(performance.now() - loadingStart) + ' мс';
+  }, 50);
+}
+
 const portfolioPanel = disclosurePanel(portfolioBtn, portfolioSection, () => {
   window.filterState.clear();
+  stopLoading();
 });
 
 function buildPreviewHtml(project) {
@@ -152,7 +177,7 @@ function syncActiveChips() {
 
 async function openPortfolio(opts) {
   const restore = Boolean(opts && opts.restore);
-  portfolioSection.innerHTML = '<div class="loader"></div>';
+  startLoading();
   portfolioPanel.set(true);
   if (!restore) window.filterState.clear();
 
@@ -237,12 +262,14 @@ async function openPortfolio(opts) {
       });
     }
 
+    stopLoading();
     window.pageChrome.reveal.now(portfolioSection);
     syncActiveChips();
     applyFilters();
 
     setTimeout(() => portfolioSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
   } catch (err) {
+    stopLoading();
     console.error('Portfolio error:', err);
     portfolioSection.innerHTML = '<p class="error">Failed to load portfolio</p>';
     portfolioSection.classList.add('show');
